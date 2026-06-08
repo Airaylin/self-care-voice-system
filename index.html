@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>自我照料系统语音版</title>
+    <style>
+        /* ===== Plush Clay 风格变量 ===== */
+        :root {
+            --fur-cream: #FFF8F0;
+            --fur-warm: #FFE4D1;
+            --fur-tan: #FFB899;
+            --clay-pink: #FF9EB5;
+            --clay-lavender: #D4B5FF;
+            --clay-mint: #A8E6CF;
+            --clay-sky: #A0D8EF;
+            --clay-peach: #FFD3B6;
+            --clay-coral: #FF8E8E;
+            --shadow-soft: rgba(160, 120, 100, 0.15);
+            --shadow-medium: rgba(160, 120, 100, 0.25);
+            --text-dark: #5C4A42;
+            --text-light: #8B7B73;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            height: 100%;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--fur-cream);
+            color: var(--text-dark);
+            overflow: hidden;
+        }
+
+        /* ===== 页面切换 ===== */
+        .page { display: none; height: 100vh; flex-direction: column; }
+        .page.active { display: flex; }
+
+        /* ===== 毛绒头部 ===== */
+        .plush-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 20px;
+            background: linear-gradient(180deg, #FFF0E6 0%, var(--fur-warm) 100%);
+            border-bottom: 3px solid var(--fur-tan);
+            flex-shrink: 0;
+        }
+        .plush-title { font-size: 20px; font-weight: 700; color: var(--text-dark); text-shadow: 1px 1px 0 rgba(255,255,255,0.5); }
+        .plush-btn {
+            padding: 10px 20px;
+            background: var(--clay-pink);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #E87A96, 0 6px 12px var(--shadow-soft);
+            transition: all 0.15s;
+        }
+        .plush-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #E87A96, 0 2px 6px var(--shadow-soft); }
+        .plush-btn-secondary { background: var(--clay-lavender); box-shadow: 0 4px 0 #B89AE0, 0 6px 12px var(--shadow-soft); }
+        .plush-btn-secondary:active { box-shadow: 0 0 0 #B89AE0, 0 2px 6px var(--shadow-soft); }
+
+        /* ===== 底部导航 ===== */
+        .bottom-nav {
+            display: flex; align-items: center; justify-content: space-around;
+            padding: 12px 20px;
+            background: white;
+            border-top: 3px solid var(--fur-warm);
+            box-shadow: 0 -4px 16px var(--shadow-soft);
+            flex-shrink: 0;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 6px 16px;
+            border-radius: 16px;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            color: var(--text-light);
+            font-family: inherit;
+        }
+        .nav-item:hover { background: var(--fur-warm); }
+        .nav-item.active { color: var(--clay-pink); }
+        .nav-item .nav-icon { font-size: 24px; }
+        .nav-item .nav-label { font-size: 11px; font-weight: 600; }
+
+        /* ===== 页面一：底板 ===== */
+        .theme-bar {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--fur-warm);
+            flex-shrink: 0;
+        }
+        .theme-pill {
+            display: flex; align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 3px 8px var(--shadow-soft);
+        }
+        .theme-arrow {
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--clay-peach);
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            border: none;
+            box-shadow: 0 3px 0 #E8B89A, 0 4px 8px var(--shadow-soft);
+            transition: all 0.15s;
+        }
+        .theme-arrow:active { transform: translateY(3px); box-shadow: 0 0 0 #E8B89A, 0 2px 6px var(--shadow-soft); }
+        .theme-name { font-size: 16px; font-weight: 700; color: var(--text-dark); min-width: 80px; text-align: center; }
+        .color-dot {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px var(--shadow-soft);
+            cursor: pointer;
+        }
+        .board-area {
+            flex: 1;
+            padding: 20px;
+            background:
+                radial-gradient(circle at 20% 50%, var(--fur-warm) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, var(--clay-peach) 0%, transparent 40%),
+                radial-gradient(circle at 40% 80%, var(--clay-mint) 0%, transparent 40%),
+                var(--fur-cream);
+            overflow-y: auto;
+        }
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .clay-btn {
+            aspect-ratio: 1;
+            border-radius: 24px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            border: none;
+            position: relative;
+            transition: all 0.2s;
+            box-shadow: 0 6px 0 var(--shadow-medium), 0 8px 16px var(--shadow-soft);
+        }
+        .clay-btn::before {
+            content: '';
+            position: absolute;
+            top: 8%; left: 15%; right: 15%;
+            height: 35%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.5) 0%, transparent 100%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .clay-btn:active { transform: translateY(6px); box-shadow: 0 0 0 var(--shadow-medium), 0 2px 8px var(--shadow-soft); }
+        .clay-btn .btn-icon { font-size: 32px; position: relative; z-index: 1; }
+        .clay-btn .btn-name { font-size: 12px; font-weight: 700; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.2); position: relative; z-index: 1; padding: 0 4px; text-align: center; }
+        .add-clay {
+            aspect-ratio: 1;
+            border-radius: 24px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            border: 3px dashed var(--fur-tan);
+            background: rgba(255,255,255,0.6);
+            color: var(--text-light);
+            transition: all 0.2s;
+        }
+        .add-clay:hover { border-color: var(--clay-pink); color: var(--clay-pink); background: rgba(255,255,255,0.9); }
+        .add-clay .add-icon { font-size: 32px; }
+        .add-clay .add-text { font-size: 12px; font-weight: 600; }
+
+        /* ===== 长按菜单 ===== */
+        .context-menu {
+            display: none;
+            position: fixed;
+            background: white;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: 0 8px 32px var(--shadow-medium);
+            z-index: 2000;
+            min-width: 140px;
+        }
+        .context-menu.active { display: block; }
+        .menu-item {
+            padding: 12px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex; align-items: center; gap: 8px;
+            transition: background 0.2s;
+        }
+        .menu-item:hover { background: var(--fur-warm); }
+        .menu-item.delete { color: var(--clay-coral); }
+
+        /* ===== 页面二：编辑 ===== */
+        .edit-area { padding: 24px 20px 100px; overflow-y: auto; flex: 1; }
+        .edit-section { margin-bottom: 28px; }
+        .edit-label { font-size: 15px; font-weight: 700; color: var(--text-dark); margin-bottom: 10px; display: block; }
+        .edit-input {
+            width: 100%; padding: 16px 20px;
+            border: 3px solid var(--fur-warm);
+            border-radius: 20px;
+            font-size: 16px;
+            background: white;
+            color: var(--text-dark);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .edit-input:focus { border-color: var(--clay-pink); }
+        .icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+        .icon-option {
+            aspect-ratio: 1;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            background: white;
+            border: 3px solid var(--fur-warm);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .icon-option:hover { transform: scale(1.1); border-color: var(--clay-peach); }
+        .icon-option.selected { border-color: var(--clay-pink); background: rgba(255, 158, 181, 0.15); box-shadow: 0 4px 12px rgba(255, 158, 181, 0.3); }
+        .record-card {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 16px var(--shadow-soft);
+        }
+        .record-clay-btn {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: var(--clay-coral);
+            color: white;
+            border: none;
+            font-size: 36px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 6px 0 #E06060, 0 8px 20px rgba(255, 142, 142, 0.3);
+            transition: all 0.15s;
+        }
+        .record-clay-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #E06060, 0 2px 8px rgba(255, 142, 142, 0.3); }
+        .record-clay-btn.recording { animation: plushPulse 1.2s infinite; }
+        @keyframes plushPulse {
+            0%, 100% { box-shadow: 0 6px 0 #E06060, 0 8px 20px rgba(255,142,142,0.3); }
+            50% { box-shadow: 0 6px 0 #E06060, 0 8px 30px rgba(255,142,142,0.6); }
+        }
+        .record-status { font-size: 14px; font-weight: 600; color: var(--text-light); }
+        .record-status.recording { color: var(--clay-coral); }
+        .record-status.saved { color: var(--clay-mint); }
+        .action-bar { display: flex; gap: 12px; margin-top: 32px; }
+        .action-bar button { flex: 1; padding: 16px; border-radius: 20px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+        .btn-save { background: var(--clay-mint); color: white; box-shadow: 0 4px 0 #7BC8A8, 0 6px 12px var(--shadow-soft); }
+        .btn-save:active { transform: translateY(4px); box-shadow: 0 0 0 #7BC8A8, 0 2px 6px var(--shadow-soft); }
+        .btn-cancel { background: var(--fur-warm); color: var(--text-light); box-shadow: 0 4px 0 #E8C4A8, 0 6px 12px var(--shadow-soft); }
+        .btn-cancel:active { transform: translateY(4px); box-shadow: 0 0 0 #E8C4A8, 0 2px 6px var(--shadow-soft); }
+
+        /* ===== 页面三：启动 ===== */
+        .launch-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .launch-header-area { text-align: center; padding: 20px; background: linear-gradient(180deg, #FFF0E6 0%, var(--fur-warm) 100%); border-bottom: 3px solid var(--fur-tan); }
+        .launch-btn-name { font-size: 28px; font-weight: 800; color: var(--text-dark); text-shadow: 1px 1px 0 rgba(255,255,255,0.5); }
+        .launch-btn-icon { font-size: 56px; margin-top: 8px; display: inline-block; animation: gentleBounce 2s ease-in-out infinite; }
+        @keyframes gentleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .photo-area { flex: 1; margin: 16px 20px; position: relative; }
+        .photo-frame {
+            width: 100%; height: 100%;
+            background: white;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 8px 32px var(--shadow-soft);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .photo-frame::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 3px dashed var(--fur-warm);
+            border-radius: 24px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .photo-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-light); gap: 12px; }
+        .photo-placeholder-icon { font-size: 72px; opacity: 0.5; }
+        .photo-placeholder-text { font-size: 14px; font-weight: 600; }
+        .add-photo-clay {
+            position: absolute;
+            bottom: 20px; right: 20px;
+            width: 56px; height: 56px;
+            background: var(--clay-sky);
+            border: none;
+            border-radius: 50%;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #7AB8D8, 0 6px 16px rgba(160, 216, 239, 0.4);
+            transition: all 0.15s;
+            z-index: 2;
+        }
+        .add-photo-clay:active { transform: translateY(4px); box-shadow: 0 0 0 #7AB8D8, 0 2px 8px rgba(160, 216, 239, 0.4); }
+        .launch-action { padding: 20px; }
+        .launch-big-btn {
+            width: 100%;
+            padding: 22px;
+            background: var(--clay-pink);
+            color: white;
+            border: none;
+            border-radius: 28px;
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #E87A96, 0 12px 24px rgba(255, 158, 181, 0.4);
+            transition: all 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+        .launch-big-btn::before {
+            content: '';
+            position: absolute;
+            top: 8%; left: 10%; right: 10%;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, transparent 100%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .launch-big-btn:active { transform: translateY(8px); box-shadow: 0 0 0 #E87A96, 0 4px 12px rgba(255, 158, 181, 0.4); }
+        .swipe-hint { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+        .dot { width: 8px; height: 8px; background: var(--fur-tan); border-radius: 50%; transition: all 0.3s; }
+        .dot.active { background: var(--clay-pink); width: 24px; border-radius: 4px; }
+        .album-entry {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 48px; height: 48px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--shadow-soft);
+            z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* ===== 页面四：相册 ===== */
+        .album-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: white; border-bottom: 3px solid var(--fur-warm); flex-shrink: 0; }
+        .album-title { font-size: 18px; font-weight: 800; color: var(--text-dark); }
+        .sort-clay-btn {
+            padding: 10px 18px;
+            background: var(--clay-lavender);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #B89AE0, 0 6px 12px var(--shadow-soft);
+            transition: all 0.15s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .sort-clay-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #B89AE0, 0 2px 6px var(--shadow-soft); }
+        .timeline-area { flex: 1; overflow-y: auto; padding: 20px; padding-left: 50px; padding-bottom: 100px; position: relative; }
+        .timeline-line { position: fixed; left: 38px; top: 140px; bottom: 80px; width: 4px; background: linear-gradient(to bottom, var(--clay-pink), var(--fur-warm)); border-radius: 2px; z-index: 0; }
+        .date-group { margin-bottom: 28px; position: relative; z-index: 1; }
+        .date-header {
+            font-size: 15px; font-weight: 800; color: var(--text-dark); margin-bottom: 14px;
+            padding: 8px 16px; background: white; border-radius: 20px;
+            display: inline-flex; align-items: center; gap: 8px;
+            box-shadow: 0 3px 10px var(--shadow-soft); position: relative;
+        }
+        .date-header::before { content: ''; position: absolute; left: -36px; width: 16px; height: 16px; background: white; border: 4px solid var(--clay-pink); border-radius: 50%; z-index: 2; }
+        .date-header::after { content: ''; position: absolute; left: -30px; width: 8px; height: 8px; background: var(--clay-pink); border-radius: 50%; z-index: 3; }
+        .waterfall-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .photo-clay-card {
+            border-radius: 20px; overflow: hidden; position: relative; cursor: pointer;
+            background: white; aspect-ratio: 1; box-shadow: 0 4px 12px var(--shadow-soft);
+            transition: all 0.2s; border: 3px solid transparent;
+        }
+        .photo-clay-card:hover { transform: scale(1.03); border-color: var(--clay-peach); }
+        .photo-clay-card:active { transform: scale(0.97); }
+        .photo-thumb { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 48px; background: linear-gradient(135deg, var(--fur-warm), var(--clay-peach)); }
+        .photo-time-badge { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(92, 74, 66, 0.8)); color: white; padding: 16px 8px 8px; font-size: 12px; font-weight: 700; text-align: center; }
+
+        /* ===== 照片弹窗 ===== */
+        .photo-modal { display: none; position: fixed; inset: 0; background: rgba(92, 74, 66, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+        .photo-modal.active { display: flex; }
+        .modal-clay-content { width: 100%; max-width: 400px; background: white; border-radius: 28px; overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(92, 74, 66, 0.3); }
+        .modal-image-area { width: 100%; aspect-ratio: 1; background: linear-gradient(135deg, var(--fur-warm), var(--clay-peach)); display: flex; align-items: center; justify-content: center; font-size: 80px; }
+        .modal-info { padding: 24px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+        .modal-source { display: flex; align-items: center; gap: 10px; }
+        .source-theme { background: var(--clay-pink); color: white; padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; }
+        .source-button { font-size: 15px; font-weight: 700; }
+        .modal-time { font-size: 14px; color: var(--text-light); font-weight: 600; }
+        .modal-note-label { font-size: 14px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px; }
+        .modal-note { width: 100%; padding: 14px; border: 3px solid var(--fur-warm); border-radius: 16px; font-size: 15px; resize: none; min-height: 100px; font-family: inherit; outline: none; transition: border-color 0.2s; }
+        .modal-note:focus { border-color: var(--clay-pink); }
+        .modal-actions { display: flex; gap: 12px; margin-top: 8px; }
+        .modal-actions button { flex: 1; padding: 14px; border-radius: 18px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+        .modal-delete { background: var(--clay-coral); color: white; box-shadow: 0 4px 0 #E06060, 0 6px 12px rgba(255, 142, 142, 0.3); }
+        .modal-delete:active { transform: translateY(4px); box-shadow: 0 0 0 #E06060, 0 2px 6px rgba(255, 142, 142, 0.3); }
+        .modal-close { background: var(--fur-warm); color: var(--text-dark); box-shadow: 0 4px 0 #E8C4A8, 0 6px 12px var(--shadow-soft); }
+        .modal-close:active { transform: translateY(4px); box-shadow: 0 0 0 #E8C4A8, 0 2px 6px var(--shadow-soft); }
+
+        /* ===== Canvas 粒子 ===== */
+        #particle-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 2000; }
+
+        /* ===== Toast ===== */
+        .plush-toast {
+            position: fixed; bottom: 80px; left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-dark);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 3000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 16px var(--shadow-medium);
+        }
+        .plush-toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+    <div class="plush-toast" id="toast"></div>
+    <div class="context-menu" id="context-menu">
+        <div class="menu-item" onclick="duplicateBtn()">📋 增加</div>
+        <div class="menu-item" onclick="editBtn()">✏️ 编辑</div>
+        <div class="menu-item delete" onclick="deleteBtn()">🗑️ 删除</div>
+    </div>
+
+    <!-- ===== 页面一：底板 ===== -->
+    <div class="page active" id="page-board">
+        <div class="plush-header">
+            <button class="plush-btn plush-btn-secondary" onclick="navTo('launch')">启动</button>
+            <div class="plush-title">我的按钮</div>
+            <button class="plush-btn" onclick="navTo('album')">相册</button>
+        </div>
+        <div class="theme-bar">
+            <button class="theme-arrow" onclick="prevTheme()">◀</button>
+            <div class="theme-pill">
+                <span class="theme-name" id="theme-name">运动</span>
+                <div class="color-dot" id="color-dot" style="background: var(--clay-pink)" onclick="pickColor()"></div>
+            </div>
+            <button class="theme-arrow" onclick="nextTheme()">▶</button>
+            <input type="color" id="color-picker" style="display:none" onchange="changeThemeColor(this.value)">
+        </div>
+        <div class="board-area">
+            <div class="board-grid" id="board"></div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="navTo('board')"><span class="nav-icon">🧩</span><span class="nav-label">底板</span></button>
+            <button class="nav-item" onclick="navTo('launch')"><span class="nav-icon">🚀</span><span class="nav-label">启动</span></button>
+            <button class="nav-item" onclick="navTo('album')"><span class="nav-icon">🖼️</span><span class="nav-label">相册</span></button>
+        </div>
+    </div>
+
+    <!-- ===== 页面二：编辑 ===== -->
+    <div class="page" id="page-edit">
+        <div class="plush-header">
+            <button class="plush-btn plush-btn-secondary" onclick="navTo('board')">返回</button>
+            <div class="plush-title">编辑按钮</div>
+            <div style="width: 80px;"></div>
+        </div>
+        <div class="edit-area">
+            <div class="edit-section">
+                <label class="edit-label">按钮名称</label>
+                <input type="text" class="edit-input" id="edit-name" placeholder="输入按钮名称" maxlength="12">
+            </div>
+            <div class="edit-section">
+                <label class="edit-label">选择图标</label>
+                <div class="icon-grid" id="icon-grid"></div>
+            </div>
+            <div class="edit-section">
+                <label class="edit-label">鼓励语音</label>
+                <div class="record-card">
+                    <button class="record-clay-btn" id="record-btn" onclick="toggleRecord()">🎤</button>
+                    <div class="record-status" id="record-status">点击录制语音</div>
+                </div>
+            </div>
+            <div class="action-bar">
+                <button class="btn-cancel" onclick="cancelEdit()">取消</button>
+                <button class="btn-save" onclick="saveBtn()">保存</button>
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="navTo('board')"><span class="nav-icon">🧩</span><span class="nav-label">底板</span></button>
+            <button class="nav-item" onclick="navTo('launch')"><span class="nav-icon">🚀</span><span class="nav-label">启动</span></button>
+            <button class="nav-item" onclick="navTo('album')"><span class="nav-icon">🖼️</span><span class="nav-label">相册</span></button>
+        </div>
+    </div>
+
+    <!-- ===== 页面三：启动 ===== -->
+    <div class="page" id="page-launch">
+        <div class="launch-content">
+            <button class="album-entry" onclick="navTo('album')">🖼️</button>
+            <div class="launch-header-area">
+                <div class="launch-btn-name" id="launch-btn-name">跑步</div>
+                <div class="launch-btn-icon" id="launch-btn-icon">🏃</div>
+            </div>
+            <div class="photo-area">
+                <div class="photo-frame" id="photo-frame">
+                    <div class="photo-placeholder">
+                        <span class="photo-placeholder-icon">📷</span>
+                        <span class="photo-placeholder-text">左右滑动切换按钮</span>
+                    </div>
+                </div>
+                <button class="add-photo-clay" onclick="addPhoto()">+</button>
+                <div class="swipe-hint" id="dots"></div>
+            </div>
+            <div class="launch-action">
+                <button class="launch-big-btn" id="launch-big-btn" onclick="launch()">启动！</button>
+            </div>
+        </div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="navTo('board')"><span class="nav-icon">🧩</span><span class="nav-label">底板</span></button>
+            <button class="nav-item active" onclick="navTo('launch')"><span class="nav-icon">🚀</span><span class="nav-label">启动</span></button>
+            <button class="nav-item" onclick="navTo('album')"><span class="nav-icon">🖼️</span><span class="nav-label">相册</span></button>
+        </div>
+    </div>
+
+    <!-- ===== 页面四：相册 ===== -->
+    <div class="page" id="page-album">
+        <div class="plush-header">
+            <button class="plush-btn plush-btn-secondary" onclick="navTo('board')">返回</button>
+            <div class="plush-title">成功回忆录</div>
+            <div style="width: 80px;"></div>
+        </div>
+        <div class="album-bar">
+            <div class="album-title">所有照片</div>
+            <button class="sort-clay-btn" id="sort-btn" onclick="toggleSort()">
+                <span>倒序</span><span>↓</span>
+            </button>
+        </div>
+        <div class="timeline-line"></div>
+        <div class="timeline-area" id="timeline"></div>
+        <div class="bottom-nav">
+            <button class="nav-item" onclick="navTo('board')"><span class="nav-icon">🧩</span><span class="nav-label">底板</span></button>
+            <button class="nav-item" onclick="navTo('launch')"><span class="nav-icon">🚀</span><span class="nav-label">启动</span></button>
+            <button class="nav-item active" onclick="navTo('album')"><span class="nav-icon">🖼️</span><span class="nav-label">相册</span></button>
+        </div>
+    </div>
+
+    <!-- 照片详情弹窗 -->
+    <div class="photo-modal" id="photo-modal" onclick="closeModalOnBackdrop(event)">
+        <div class="modal-clay-content" onclick="event.stopPropagation()">
+            <div class="modal-image-area" id="modal-image"></div>
+            <div class="modal-info">
+                <div class="modal-source">
+                    <span class="source-theme" id="modal-theme">运动</span>
+                    <span class="source-button" id="modal-button">- 跑步</span>
+                </div>
+                <div class="modal-time" id="modal-time">2026年5月16日 14:30</div>
+                <div>
+                    <div class="modal-note-label">感想 / 日记</div>
+                    <textarea class="modal-note" id="modal-note" placeholder="写下你的感想..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button class="modal-delete" onclick="deletePhoto()">删除</button>
+                    <button class="modal-close" onclick="closePhotoModal()">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局数据 ====================
+        let themes = JSON.parse(localStorage.getItem('adhd_themes') || '[{"name":"运动","color":"#FF9EB5","buttons":[{"id":1,"name":"跑步","icon":"🏃"},{"id":2,"name":"拉伸","icon":"🧘"},{"id":3,"name":"喝水","icon":"💧"}]}]');
+        let currentThemeIdx = parseInt(localStorage.getItem('adhd_theme_idx') || '0');
+        let currentBtnIdx = 0;
+        let longPressTimer = null;
+        let currentBtnId = null;
+        let sortOrder = 'desc';
+        let currentPhoto = null;
+
+        // 照片数据
+        let photos = JSON.parse(localStorage.getItem('adhd_photos') || JSON.stringify([
+            { id: 1, theme: '运动', button: '跑步', emoji: '🏃', date: '2026-05-16 14:30', note: '今天跑了3公里，感觉很棒！', day: '今天' },
+            { id: 2, theme: '运动', button: '拉伸', emoji: '🧘', date: '2026-05-16 09:15', note: '拉伸10分钟，身体舒服多了', day: '今天' },
+            { id: 3, theme: '生活', button: '读书', emoji: '📚', date: '2026-05-15 21:00', note: '读完了《原子习惯》第一章', day: '昨天' },
+            { id: 4, theme: '运动', button: '喝水', emoji: '💧', date: '2026-05-15 16:45', note: '喝水量达标了！', day: '昨天' },
+            { id: 5, theme: '运动', button: '深呼吸', emoji: '🌬️', date: '2026-05-14 08:00', note: '做了5分钟深呼吸放松', day: '5月14日' },
+            { id: 6, theme: '生活', button: '早睡', emoji: '😴', date: '2026-05-13 22:30', note: '', day: '5月13日' },
+            { id: 7, theme: '生活', button: '起床', emoji: '⏰', date: '2026-05-12 07:00', note: '早起的感觉真好', day: '5月12日' },
+            { id: 8, theme: '运动', button: '散步', emoji: '🚶', date: '2026-05-11 19:20', note: '傍晚散步30分钟', day: '5月11日' },
+        ]));
+
+        // ==================== 导航 ====================
+        function navTo(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById('page-' + pageName).classList.add('active');
+
+            // 更新底部导航高亮
+            const navMap = { board: 0, launch: 1, album: 2 };
+            const navIdx = navMap[pageName];
+            if (navIdx !== undefined) {
+                document.querySelectorAll('.bottom-nav').forEach(nav => {
+                    nav.querySelectorAll('.nav-item').forEach((item, i) => {
+                        if (i === navIdx) item.classList.add('active');
+                    });
+                });
+            }
+
+            // 页面初始化
+            if (pageName === 'board') renderBoard();
+            if (pageName === 'launch') renderLaunch();
+            if (pageName === 'album') renderTimeline();
+        }
+
+        // ==================== 页面一：底板 ====================
+        function renderTheme() {
+            const theme = themes[currentThemeIdx];
+            document.getElementById('theme-name').textContent = theme.name;
+            document.getElementById('color-dot').style.background = theme.color;
+        }
+
+        function renderBoard() {
+            renderTheme();
+            const theme = themes[currentThemeIdx];
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            theme.buttons.forEach(btn => {
+                const div = document.createElement('div');
+                div.className = 'clay-btn';
+                div.style.background = theme.color;
+                div.dataset.id = btn.id;
+                div.innerHTML = `<span class="btn-icon">${btn.icon}</span><span class="btn-name">${btn.name}</span>`;
+                div.addEventListener('click', () => playBtn(btn));
+                div.addEventListener('touchstart', (e) => startLongPress(e, btn.id));
+                div.addEventListener('touchend', cancelLongPress);
+                div.addEventListener('mousedown', (e) => startLongPress(e, btn.id));
+                div.addEventListener('mouseup', cancelLongPress);
+                div.addEventListener('mouseleave', cancelLongPress);
+                board.appendChild(div);
+            });
+
+            const add = document.createElement('div');
+            add.className = 'add-clay';
+            add.innerHTML = `<span class="add-icon">+</span><span class="add-text">新建</span>`;
+            add.onclick = addNewBtn;
+            board.appendChild(add);
+        }
+
+        function playBtn(btn) { showToast(`▶️ ${btn.name}`); }
+
+        function startLongPress(e, btnId) {
+            currentBtnId = btnId;
+            longPressTimer = setTimeout(() => {
+                const menu = document.getElementById('context-menu');
+                const touch = e.touches ? e.touches[0] : e;
+                menu.style.left = (touch.clientX || touch.pageX) + 'px';
+                menu.style.top = (touch.clientY || touch.pageY) + 'px';
+                menu.classList.add('active');
+            }, 600);
+        }
+        function cancelLongPress() { clearTimeout(longPressTimer); }
+
+        function duplicateBtn() {
+            const theme = themes[currentThemeIdx];
+            const btn = theme.buttons.find(b => b.id === currentBtnId);
+            if (btn) { theme.buttons.push({...btn, id: Date.now(), name: btn.name + '2'}); save(); renderBoard(); showToast('📋 已复制'); }
+            closeMenu();
+        }
+        function editBtn() {
+            const theme = themes[currentThemeIdx];
+            const btn = theme.buttons.find(b => b.id === currentBtnId);
+            if (!btn) return;
+            document.getElementById('edit-name').value = btn.name;
+            selectedIcon = btn.icon;
+            renderIcons();
+            navTo('edit');
+        }
+        function deleteBtn() {
+            if (confirm('确定要删除这个按钮吗？')) {
+                const theme = themes[currentThemeIdx];
+                theme.buttons = theme.buttons.filter(b => b.id !== currentBtnId);
+                save(); renderBoard(); showToast('🗑️ 已删除');
+            }
+            closeMenu();
+        }
+        function closeMenu() { document.getElementById('context-menu').classList.remove('active'); }
+
+        function addNewBtn() {
+            const theme = themes[currentThemeIdx];
+            theme.buttons.push({ id: Date.now(), name: '新任务', icon: '⚡', recording: null });
+            save(); renderBoard(); showToast('✨ 新按钮已创建');
+        }
+
+        function prevTheme() { currentThemeIdx = (currentThemeIdx - 1 + themes.length) % themes.length; saveIdx(); renderBoard(); }
+        function nextTheme() { currentThemeIdx = (currentThemeIdx + 1) % themes.length; saveIdx(); renderBoard(); }
+        function pickColor() { document.getElementById('color-picker').click(); }
+        function changeThemeColor(color) { themes[currentThemeIdx].color = color; save(); renderBoard(); }
+
+        // ==================== 页面二：编辑 ====================
+        const icons = ['⚡','🎯','🧠','💪','🌟','📷','🎨','🎵','❤️','🔥','✅','🏃','🧘','💧','🌬️','😴','⏰','🚶','📚','🍎','🌈','🎀','🧸','🎈'];
+        let selectedIcon = '⚡';
+        let isRecording = false;
+        let hasRecorded = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        function renderIcons() {
+            document.getElementById('icon-grid').innerHTML = icons.map(icon =>
+                `<div class="icon-option ${icon === selectedIcon ? 'selected' : ''}" onclick="selectIcon('${icon}')">${icon}</div>`
+            ).join('');
+        }
+        function selectIcon(icon) { selectedIcon = icon; renderIcons(); }
+
+        async function toggleRecord() {
+            const btn = document.getElementById('record-btn');
+            const status = document.getElementById('record-status');
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => { hasRecorded = true; status.textContent = '✅ 已录制'; status.className = 'record-status saved'; };
+                    mediaRecorder.start();
+                    isRecording = true; btn.classList.add('recording');
+                    status.textContent = '🔴 录制中...'; status.className = 'record-status recording';
+                } catch (err) { showToast('无法访问麦克风'); }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                isRecording = false; btn.classList.remove('recording');
+            }
+        }
+
+        function saveBtn() {
+            const name = document.getElementById('edit-name').value.trim();
+            if (!name) { showToast('请输入按钮名称'); return; }
+            const theme = themes[currentThemeIdx];
+            const btn = theme.buttons.find(b => b.id === currentBtnId);
+            if (btn) {
+                btn.name = name; btn.icon = selectedIcon;
+                if (hasRecorded && audioChunks.length > 0) btn.recording = URL.createObjectURL(new Blob(audioChunks, { type: 'audio/webm' }));
+            } else {
+                theme.buttons.push({ id: Date.now(), name, icon: selectedIcon, recording: null });
+            }
+            save(); showToast('✅ 已保存');
+            setTimeout(() => navTo('board'), 500);
+        }
+        function cancelEdit() { navTo('board'); }
+
+        // ==================== 页面三：启动 ====================
+        let touchStartX = 0;
+
+        function getButtons() { const theme = themes[currentThemeIdx]; return theme ? theme.buttons : []; }
+
+        function renderLaunch() {
+            const buttons = getButtons();
+            if (buttons.length === 0) {
+                document.getElementById('launch-btn-name').textContent = '暂无按钮';
+                document.getElementById('launch-btn-icon').textContent = '😢';
+                return;
+            }
+            const btn = buttons[currentBtnIdx];
+            document.getElementById('launch-btn-name').textContent = btn.name;
+            document.getElementById('launch-btn-icon').textContent = btn.icon;
+            document.getElementById('launch-big-btn').textContent = '启动 ' + btn.name + '!';
+            document.getElementById('dots').innerHTML = buttons.map((_, i) =>
+                `<div class="dot ${i === currentBtnIdx ? 'active' : ''}"></div>`
+            ).join('');
+        }
+
+        function setupSwipe() {
+            const page = document.getElementById('page-launch');
+            page.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+            page.addEventListener('touchend', e => { handleSwipe(e.changedTouches[0].screenX); }, { passive: true });
+        }
+        function handleSwipe(endX) {
+            const diff = touchStartX - endX;
+            const buttons = getButtons();
+            if (Math.abs(diff) < 50 || buttons.length === 0) return;
+            if (diff > 0) currentBtnIdx = (currentBtnIdx + 1) % buttons.length;
+            else currentBtnIdx = (currentBtnIdx - 1 + buttons.length) % buttons.length;
+            renderLaunch();
+        }
+
+        function launch() {
+            const buttons = getButtons();
+            if (buttons.length === 0) { showToast('先创建一个按钮吧'); return; }
+            const btn = buttons[currentBtnIdx];
+            if (btn.recording) { const audio = new Audio(btn.recording); audio.play(); }
+            explodeParticles();
+            showToast('🎉 ' + btn.name + ' 启动！');
+        }
+
+        function explodeParticles() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const particles = [];
+            const emojis = ['✨','🌟','💫','🎀','🧸','🎈','💖','🍬'];
+            for (let i = 0; i < 30; i++) {
+                particles.push({ x: canvas.width / 2, y: canvas.height * 0.6, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 1) * 12 - 4, emoji: emojis[Math.floor(Math.random() * emojis.length)], size: 20 + Math.random() * 20, life: 1, decay: 0.015 + Math.random() * 0.01 });
+            }
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    if (p.life <= 0) return; alive = true;
+                    p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= p.decay;
+                    ctx.globalAlpha = p.life; ctx.font = `${p.size}px serif`; ctx.textAlign = 'center'; ctx.fillText(p.emoji, p.x, p.y);
+                });
+                ctx.globalAlpha = 1;
+                if (alive) requestAnimationFrame(animate); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+
+        function addPhoto() { showToast('📷 添加照片功能开发中'); }
+
+        // ==================== 页面四：相册 ====================
+        function toggleSort() {
+            sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+            const btn = document.getElementById('sort-btn');
+            btn.querySelector('span:first-child').textContent = sortOrder === 'desc' ? '倒序' : '正序';
+            btn.querySelector('span:last-child').textContent = sortOrder === 'desc' ? '↓' : '↑';
+            renderTimeline();
+            showToast('已切换为' + (sortOrder === 'desc' ? '倒序（最新在上）' : '正序（最旧在上）'));
+        }
+
+        function renderTimeline() {
+            const container = document.getElementById('timeline');
+            container.innerHTML = '';
+            const grouped = {};
+            photos.forEach(photo => { if (!grouped[photo.day]) grouped[photo.day] = []; grouped[photo.day].push(photo); });
+            const days = Object.keys(grouped);
+            if (sortOrder === 'desc') {
+                days.sort((a, b) => { const order = ['今天', '昨天']; if (order.includes(a) && order.includes(b)) return order.indexOf(a) - order.indexOf(b); if (order.includes(a)) return -1; if (order.includes(b)) return 1; return b.localeCompare(a); });
+            } else {
+                days.sort((a, b) => { const order = ['今天', '昨天']; if (order.includes(a) && order.includes(b)) return order.indexOf(b) - order.indexOf(a); if (order.includes(a)) return 1; if (order.includes(b)) return -1; return a.localeCompare(b); });
+            }
+            days.forEach(day => {
+                const group = document.createElement('div');
+                group.className = 'date-group';
+                group.innerHTML = `<div class="date-header">${day}</div><div class="waterfall-grid">${grouped[day].map(photo => `<div class="photo-clay-card" onclick="showPhotoDetail(${photo.id})"><div class="photo-thumb">${photo.emoji}</div><div class="photo-time-badge">${formatTime(photo.date)}</div></div>`).join('')}</div>`;
+                container.appendChild(group);
+            });
+        }
+
+        function formatTime(dateStr) { return dateStr.split(' ')[1]; }
+        function showPhotoDetail(id) {
+            currentPhoto = photos.find(p => p.id === id);
+            document.getElementById('modal-image').textContent = currentPhoto.emoji;
+            document.getElementById('modal-theme').textContent = currentPhoto.theme;
+            document.getElementById('modal-button').textContent = '- ' + currentPhoto.button;
+            document.getElementById('modal-time').textContent = formatFullTime(currentPhoto.date);
+            document.getElementById('modal-note').value = currentPhoto.note || '';
+            document.getElementById('photo-modal').classList.add('active');
+        }
+        function formatFullTime(dateStr) { const [date, time] = dateStr.split(' '); const [year, month, day] = date.split('-'); return `${year}年${parseInt(month)}月${parseInt(day)}日 ${time}`; }
+        function closeModalOnBackdrop(event) { if (event.target.id === 'photo-modal') closePhotoModal(); }
+        function closePhotoModal() {
+            if (currentPhoto) {
+                const newNote = document.getElementById('modal-note').value;
+                if (newNote !== currentPhoto.note) { currentPhoto.note = newNote; localStorage.setItem('adhd_photos', JSON.stringify(photos)); showToast('✅ 感想已保存'); }
+            }
+            document.getElementById('photo-modal').classList.remove('active');
+            currentPhoto = null; renderTimeline();
+        }
+        function deletePhoto() {
+            if (confirm('确定要删除这张照片吗？\n\n此操作不可恢复。')) {
+                photos = photos.filter(p => p.id !== currentPhoto.id);
+                localStorage.setItem('adhd_photos', JSON.stringify(photos));
+                closePhotoModal(); showToast('🗑️ 照片已删除');
+            }
+        }
+
+        // ==================== 存储 ====================
+        function save() { localStorage.setItem('adhd_themes', JSON.stringify(themes)); }
+        function saveIdx() { localStorage.setItem('adhd_theme_idx', currentThemeIdx); }
+
+        // ==================== Toast ====================
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        // ==================== 初始化 ====================
+        document.addEventListener('click', (e) => { if (!e.target.closest('.context-menu')) closeMenu(); });
+        window.addEventListener('resize', () => { const c = document.getElementById('particle-canvas'); c.width = window.innerWidth; c.height = window.innerHeight; });
+
+        renderBoard();
+        renderIcons();
+        setupSwipe();
+    </script>
+</body>
+</html>

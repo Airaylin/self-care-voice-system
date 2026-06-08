@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>编辑按钮</title>
+    <style>
+        /* ===== Plush Clay 风格变量 ===== */
+        :root {
+            --fur-cream: #FFF8F0;
+            --fur-warm: #FFE4D1;
+            --fur-tan: #FFB899;
+            --clay-pink: #FF9EB5;
+            --clay-lavender: #D4B5FF;
+            --clay-mint: #A8E6CF;
+            --clay-sky: #A0D8EF;
+            --clay-peach: #FFD3B6;
+            --clay-coral: #FF8E8E;
+            --shadow-soft: rgba(160, 120, 100, 0.15);
+            --shadow-medium: rgba(160, 120, 100, 0.25);
+            --text-dark: #5C4A42;
+            --text-light: #8B7B73;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            height: 100%;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--fur-cream);
+            color: var(--text-dark);
+        }
+
+        /* ===== 毛绒头部 ===== */
+        .plush-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 20px;
+            background: linear-gradient(180deg, #FFF0E6 0%, var(--fur-warm) 100%);
+            border-bottom: 3px solid var(--fur-tan);
+        }
+        .plush-title { font-size: 20px; font-weight: 700; color: var(--text-dark); text-shadow: 1px 1px 0 rgba(255,255,255,0.5); }
+        .plush-btn {
+            padding: 10px 20px;
+            background: var(--clay-pink);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #E87A96, 0 6px 12px var(--shadow-soft);
+            transition: all 0.15s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .plush-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #E87A96, 0 2px 6px var(--shadow-soft); }
+        .plush-btn-secondary { background: var(--clay-lavender); box-shadow: 0 4px 0 #B89AE0, 0 6px 12px var(--shadow-soft); }
+        .plush-btn-secondary:active { box-shadow: 0 0 0 #B89AE0, 0 2px 6px var(--shadow-soft); }
+
+        /* ===== 编辑区域 ===== */
+        .edit-area { padding: 24px 20px; }
+        .edit-section { margin-bottom: 28px; }
+        .edit-label {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+            display: block;
+        }
+        .edit-input {
+            width: 100%; padding: 16px 20px;
+            border: 3px solid var(--fur-warm);
+            border-radius: 20px;
+            font-size: 16px;
+            background: white;
+            color: var(--text-dark);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .edit-input:focus { border-color: var(--clay-pink); }
+
+        /* ===== 图标选择器 ===== */
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+        .icon-option {
+            aspect-ratio: 1;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            background: white;
+            border: 3px solid var(--fur-warm);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .icon-option:hover { transform: scale(1.1); border-color: var(--clay-peach); }
+        .icon-option.selected {
+            border-color: var(--clay-pink);
+            background: rgba(255, 158, 181, 0.15);
+            box-shadow: 0 4px 12px rgba(255, 158, 181, 0.3);
+        }
+
+        /* ===== 录音区域 ===== */
+        .record-card {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 16px var(--shadow-soft);
+        }
+        .record-clay-btn {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: var(--clay-coral);
+            color: white;
+            border: none;
+            font-size: 36px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 6px 0 #E06060, 0 8px 20px rgba(255, 142, 142, 0.3);
+            transition: all 0.15s;
+        }
+        .record-clay-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #E06060, 0 2px 8px rgba(255, 142, 142, 0.3); }
+        .record-clay-btn.recording { animation: plushPulse 1.2s infinite; }
+        @keyframes plushPulse {
+            0%, 100% { box-shadow: 0 6px 0 #E06060, 0 8px 20px rgba(255,142,142,0.3); }
+            50% { box-shadow: 0 6px 0 #E06060, 0 8px 30px rgba(255,142,142,0.6); }
+        }
+        .record-status { font-size: 14px; font-weight: 600; color: var(--text-light); }
+        .record-status.recording { color: var(--clay-coral); }
+        .record-status.saved { color: var(--clay-mint); }
+
+        /* ===== 操作按钮 ===== */
+        .action-bar {
+            display: flex; gap: 12px;
+            margin-top: 32px;
+        }
+        .action-bar button {
+            flex: 1;
+            padding: 16px;
+            border-radius: 20px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-save {
+            background: var(--clay-mint);
+            color: white;
+            box-shadow: 0 4px 0 #7BC8A8, 0 6px 12px var(--shadow-soft);
+        }
+        .btn-save:active { transform: translateY(4px); box-shadow: 0 0 0 #7BC8A8, 0 2px 6px var(--shadow-soft); }
+        .btn-cancel {
+            background: var(--fur-warm);
+            color: var(--text-light);
+            box-shadow: 0 4px 0 #E8C4A8, 0 6px 12px var(--shadow-soft);
+        }
+        .btn-cancel:active { transform: translateY(4px); box-shadow: 0 0 0 #E8C4A8, 0 2px 6px var(--shadow-soft); }
+
+        /* ===== 底部导航 ===== */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            display: flex; align-items: center; justify-content: space-around;
+            padding: 12px 20px;
+            background: white;
+            border-top: 3px solid var(--fur-warm);
+            box-shadow: 0 -4px 16px var(--shadow-soft);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 6px 16px;
+            border-radius: 16px;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: var(--text-light);
+        }
+        .nav-item:hover { background: var(--fur-warm); }
+        .nav-item .nav-icon { font-size: 24px; }
+        .nav-item .nav-label { font-size: 11px; font-weight: 600; }
+
+        /* ===== Toast ===== */
+        .plush-toast {
+            position: fixed; bottom: 80px; left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-dark);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 3000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 16px var(--shadow-medium);
+        }
+        .plush-toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="plush-header">
+        <a href="board.html" class="plush-btn plush-btn-secondary">返回</a>
+        <div class="plush-title">编辑按钮</div>
+        <div style="width: 80px;"></div>
+    </div>
+
+    <div class="edit-area">
+        <!-- 名称 -->
+        <div class="edit-section">
+            <label class="edit-label">按钮名称</label>
+            <input type="text" class="edit-input" id="btn-name" placeholder="输入按钮名称" maxlength="12">
+        </div>
+
+        <!-- 图标 -->
+        <div class="edit-section">
+            <label class="edit-label">选择图标</label>
+            <div class="icon-grid" id="icon-grid">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+
+        <!-- 录音 -->
+        <div class="edit-section">
+            <label class="edit-label">鼓励语音</label>
+            <div class="record-card">
+                <button class="record-clay-btn" id="record-btn" onclick="toggleRecord()">🎤</button>
+                <div class="record-status" id="record-status">点击录制语音</div>
+            </div>
+        </div>
+
+        <!-- 操作 -->
+        <div class="action-bar">
+            <button class="btn-cancel" onclick="cancelEdit()">取消</button>
+            <button class="btn-save" onclick="saveBtn()">保存</button>
+        </div>
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="bottom-nav">
+        <a href="board.html" class="nav-item">
+            <span class="nav-icon">🧩</span>
+            <span class="nav-label">底板</span>
+        </a>
+        <a href="launch.html" class="nav-item">
+            <span class="nav-icon">🚀</span>
+            <span class="nav-label">启动</span>
+        </a>
+        <a href="album.html" class="nav-item">
+            <span class="nav-icon">🖼️</span>
+            <span class="nav-label">相册</span>
+        </a>
+    </div>
+
+    <div class="plush-toast" id="toast"></div>
+
+    <script>
+        const icons = ['⚡','🎯','🧠','💪','🌟','📷','🎨','🎵','❤️','🔥','✅','🏃','🧘','💧','🌬️','😴','⏰','🚶','📚','🍎','🌈','🎀','🧸','🎈'];
+        let selectedIcon = '⚡';
+        let isRecording = false;
+        let hasRecorded = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        // 加载数据
+        const themeIdx = parseInt(localStorage.getItem('adhd_edit_theme_idx') || '0');
+        const btnId = parseInt(localStorage.getItem('adhd_edit_btn_id') || '0');
+        const themes = JSON.parse(localStorage.getItem('adhd_themes') || '[]');
+        const theme = themes[themeIdx] || { buttons: [] };
+        const btn = theme.buttons.find(b => b.id === btnId) || { name: '', icon: '⚡' };
+
+        function init() {
+            document.getElementById('btn-name').value = btn.name || '';
+            selectedIcon = btn.icon || '⚡';
+            renderIcons();
+        }
+
+        function renderIcons() {
+            const grid = document.getElementById('icon-grid');
+            grid.innerHTML = icons.map(icon => `
+                <div class="icon-option ${icon === selectedIcon ? 'selected' : ''}" onclick="selectIcon('${icon}')">${icon}</div>
+            `).join('');
+        }
+
+        function selectIcon(icon) {
+            selectedIcon = icon;
+            renderIcons();
+        }
+
+        async function toggleRecord() {
+            const btn = document.getElementById('record-btn');
+            const status = document.getElementById('record-status');
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        hasRecorded = true;
+                        status.textContent = '✅ 已录制，长按可重录';
+                        status.className = 'record-status saved';
+                    };
+                    mediaRecorder.start();
+                    isRecording = true;
+                    btn.classList.add('recording');
+                    status.textContent = '🔴 录制中...';
+                    status.className = 'record-status recording';
+                } catch (err) {
+                    showToast('无法访问麦克风');
+                }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                isRecording = false;
+                btn.classList.remove('recording');
+            }
+        }
+
+        function saveBtn() {
+            const name = document.getElementById('btn-name').value.trim();
+            if (!name) { showToast('请输入按钮名称'); return; }
+
+            btn.name = name;
+            btn.icon = selectedIcon;
+            if (hasRecorded && audioChunks.length > 0) {
+                btn.recording = URL.createObjectURL(new Blob(audioChunks, { type: 'audio/webm' }));
+            }
+
+            localStorage.setItem('adhd_themes', JSON.stringify(themes));
+            showToast('✅ 已保存');
+            setTimeout(() => window.location.href = 'board.html', 500);
+        }
+
+        function cancelEdit() {
+            window.location.href = 'board.html';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        init();
+    </script>
+</body>
+</html>

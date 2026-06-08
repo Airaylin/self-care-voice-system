@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>启动</title>
+    <style>
+        /* ===== Plush Clay 风格变量 ===== */
+        :root {
+            --fur-cream: #FFF8F0;
+            --fur-warm: #FFE4D1;
+            --fur-tan: #FFB899;
+            --clay-pink: #FF9EB5;
+            --clay-lavender: #D4B5FF;
+            --clay-mint: #A8E6CF;
+            --clay-sky: #A0D8EF;
+            --clay-peach: #FFD3B6;
+            --clay-coral: #FF8E8E;
+            --shadow-soft: rgba(160, 120, 100, 0.15);
+            --shadow-medium: rgba(160, 120, 100, 0.25);
+            --text-dark: #5C4A42;
+            --text-light: #8B7B73;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            height: 100%;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--fur-cream);
+            color: var(--text-dark);
+            overflow: hidden;
+        }
+
+        /* ===== 启动页容器 ===== */
+        .launch-page {
+            display: flex; flex-direction: column;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* ===== 顶部信息 ===== */
+        .launch-header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(180deg, #FFF0E6 0%, var(--fur-warm) 100%);
+            border-bottom: 3px solid var(--fur-tan);
+        }
+        .launch-btn-name {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-dark);
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+        }
+        .launch-btn-icon {
+            font-size: 56px;
+            margin-top: 8px;
+            display: inline-block;
+            animation: gentleBounce 2s ease-in-out infinite;
+        }
+        @keyframes gentleBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* ===== 相框区域 ===== */
+        .photo-area {
+            flex: 1;
+            margin: 16px 20px;
+            position: relative;
+        }
+        .photo-frame {
+            width: 100%; height: 100%;
+            background: white;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 8px 32px var(--shadow-soft);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .photo-frame::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            border: 3px dashed var(--fur-warm);
+            border-radius: 24px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .photo-placeholder {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: var(--text-light);
+            gap: 12px;
+        }
+        .photo-placeholder-icon { font-size: 72px; opacity: 0.5; }
+        .photo-placeholder-text { font-size: 14px; font-weight: 600; }
+
+        /* 添加照片按钮 */
+        .add-photo-clay {
+            position: absolute;
+            bottom: 20px; right: 20px;
+            width: 56px; height: 56px;
+            background: var(--clay-sky);
+            border: none;
+            border-radius: 50%;
+            font-size: 28px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #7AB8D8, 0 6px 16px rgba(160, 216, 239, 0.4);
+            transition: all 0.15s;
+            z-index: 2;
+        }
+        .add-photo-clay:active { transform: translateY(4px); box-shadow: 0 0 0 #7AB8D8, 0 2px 8px rgba(160, 216, 239, 0.4); }
+
+        /* ===== 启动按钮 ===== */
+        .launch-action {
+            padding: 20px;
+        }
+        .launch-big-btn {
+            width: 100%;
+            padding: 22px;
+            background: var(--clay-pink);
+            color: white;
+            border: none;
+            border-radius: 28px;
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #E87A96, 0 12px 24px rgba(255, 158, 181, 0.4);
+            transition: all 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+        .launch-big-btn::before {
+            content: '';
+            position: absolute;
+            top: 8%; left: 10%; right: 10%;
+            height: 40%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, transparent 100%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .launch-big-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #E87A96, 0 4px 12px rgba(255, 158, 181, 0.4);
+        }
+
+        /* ===== 相册入口 ===== */
+        .album-entry {
+            position: absolute;
+            top: 20px; right: 20px;
+            width: 48px; height: 48px;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--shadow-soft);
+            z-index: 10;
+            display: flex; align-items: center; justify-content: center;
+            text-decoration: none;
+        }
+
+        /* ===== 指示器 ===== */
+        .swipe-hint {
+            position: absolute;
+            bottom: 100px; left: 50%;
+            transform: translateX(-50%);
+            display: flex; gap: 8px;
+            z-index: 5;
+        }
+        .dot {
+            width: 8px; height: 8px;
+            background: var(--fur-tan);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+        .dot.active { background: var(--clay-pink); width: 24px; border-radius: 4px; }
+
+        /* ===== 炸裂动效 Canvas ===== */
+        #particle-canvas {
+            position: fixed; inset: 0;
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        /* ===== 底部导航 ===== */
+        .bottom-nav {
+            display: flex; align-items: center; justify-content: space-around;
+            padding: 12px 20px;
+            background: white;
+            border-top: 3px solid var(--fur-warm);
+            box-shadow: 0 -4px 16px var(--shadow-soft);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 6px 16px;
+            border-radius: 16px;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: var(--text-light);
+        }
+        .nav-item:hover { background: var(--fur-warm); }
+        .nav-item.active { color: var(--clay-pink); }
+        .nav-item .nav-icon { font-size: 24px; }
+        .nav-item .nav-label { font-size: 11px; font-weight: 600; }
+
+        /* ===== Toast ===== */
+        .plush-toast {
+            position: fixed; bottom: 80px; left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-dark);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 3000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 4px 16px var(--shadow-medium);
+        }
+        .plush-toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="launch-page">
+        <!-- 相册入口 -->
+        <a href="album.html" class="album-entry">🖼️</a>
+
+        <!-- 顶部 -->
+        <div class="launch-header">
+            <div class="launch-btn-name" id="btn-name">跑步</div>
+            <div class="launch-btn-icon" id="btn-icon">🏃</div>
+        </div>
+
+        <!-- 相框 -->
+        <div class="photo-area">
+            <div class="photo-frame" id="photo-frame">
+                <div class="photo-placeholder">
+                    <span class="photo-placeholder-icon">📷</span>
+                    <span class="photo-placeholder-text">左右滑动切换按钮</span>
+                </div>
+            </div>
+            <button class="add-photo-clay" onclick="addPhoto()">+</button>
+            <div class="swipe-hint" id="dots"></div>
+        </div>
+
+        <!-- 启动按钮 -->
+        <div class="launch-action">
+            <button class="launch-big-btn" id="launch-btn" onclick="launch()">启动！</button>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <a href="board.html" class="nav-item">
+                <span class="nav-icon">🧩</span>
+                <span class="nav-label">底板</span>
+            </a>
+            <a href="launch.html" class="nav-item active">
+                <span class="nav-icon">🚀</span>
+                <span class="nav-label">启动</span>
+            </a>
+            <a href="album.html" class="nav-item">
+                <span class="nav-icon">🖼️</span>
+                <span class="nav-label">相册</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 炸裂粒子画布 -->
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="plush-toast" id="toast"></div>
+
+    <script>
+        // ===== 数据 =====
+        let themes = JSON.parse(localStorage.getItem('adhd_themes') || '[]');
+        let currentThemeIdx = parseInt(localStorage.getItem('adhd_theme_idx') || '0');
+        let currentBtnIdx = 0;
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        // 获取当前主题按钮
+        function getButtons() {
+            const theme = themes[currentThemeIdx];
+            return theme ? theme.buttons : [];
+        }
+
+        // ===== 初始化 =====
+        function init() {
+            renderLaunch();
+            setupSwipe();
+            setupCanvas();
+        }
+
+        function renderLaunch() {
+            const buttons = getButtons();
+            if (buttons.length === 0) {
+                document.getElementById('btn-name').textContent = '暂无按钮';
+                document.getElementById('btn-icon').textContent = '😢';
+                return;
+            }
+            const btn = buttons[currentBtnIdx];
+            document.getElementById('btn-name').textContent = btn.name;
+            document.getElementById('btn-icon').textContent = btn.icon;
+            document.getElementById('launch-btn').textContent = '启动 ' + btn.name + '!';
+
+            // 指示器
+            const dots = document.getElementById('dots');
+            dots.innerHTML = buttons.map((_, i) =>
+                `<div class="dot ${i === currentBtnIdx ? 'active' : ''}"></div>`
+            ).join('');
+        }
+
+        // ===== 左右滑动 =====
+        function setupSwipe() {
+            const page = document.querySelector('.launch-page');
+            page.addEventListener('touchstart', e => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+            page.addEventListener('touchend', e => {
+                touchEndX = e.changedTouches[0].screenX;
+                handleSwipe();
+            }, { passive: true });
+        }
+
+        function handleSwipe() {
+            const diff = touchStartX - touchEndX;
+            const buttons = getButtons();
+            if (Math.abs(diff) < 50 || buttons.length === 0) return;
+
+            if (diff > 0) {
+                currentBtnIdx = (currentBtnIdx + 1) % buttons.length;
+            } else {
+                currentBtnIdx = (currentBtnIdx - 1 + buttons.length) % buttons.length;
+            }
+            renderLaunch();
+        }
+
+        // ===== 启动！=====
+        function launch() {
+            const buttons = getButtons();
+            if (buttons.length === 0) { showToast('先创建一个按钮吧'); return; }
+            const btn = buttons[currentBtnIdx];
+
+            // 播放录音
+            if (btn.recording) {
+                const audio = new Audio(btn.recording);
+                audio.play();
+            }
+
+            // 炸裂动效
+            explodeParticles();
+            showToast('🎉 ' + btn.name + ' 启动！');
+        }
+
+        // ===== 粒子系统 =====
+        function setupCanvas() {
+            const canvas = document.getElementById('particle-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        function explodeParticles() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            const particles = [];
+            const emojis = ['✨','🌟','💫','🎀','🧸','🎈','💖','🍬'];
+
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height * 0.6,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 1) * 12 - 4,
+                    emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                    size: 20 + Math.random() * 20,
+                    life: 1,
+                    decay: 0.015 + Math.random() * 0.01
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    if (p.life <= 0) return;
+                    alive = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.3; // 重力
+                    p.life -= p.decay;
+                    ctx.globalAlpha = p.life;
+                    ctx.font = `${p.size}px serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(p.emoji, p.x, p.y);
+                });
+                ctx.globalAlpha = 1;
+                if (alive) requestAnimationFrame(animate);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+
+        function addPhoto() {
+            showToast('📷 添加照片功能开发中');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
